@@ -1,0 +1,33 @@
+meta {
+  name: Registrar Venta
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ventas/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "id_tercero": 1,
+    "detalles": [
+      {
+        "id_producto": 1,
+        "cantidad": 2,
+        "precio_unitario": 850000
+      },
+      {
+        "id_producto": 2,
+        "cantidad": 1,
+        "precio_unitario": 150000
+      }
+    ]
+  }
+}

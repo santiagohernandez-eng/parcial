@@ -1,0 +1,22 @@
+meta {
+  name: Crear Tercero
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/terceros/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Juan Perez",
+    "tipo": "cliente",
+    "nit": "12345678-9",
+    "correo": "juan@empresa.com",
+    "telefono": "3001234567",
+    "direccion": "Calle 10 # 20-30"
+  }
+}

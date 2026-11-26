@@ -1,0 +1,15 @@
+meta {
+  name: Subir Imagen Producto
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/productos/1/imagen
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  imagen: @file(ruta/a/tu/imagen.jpg)
+}

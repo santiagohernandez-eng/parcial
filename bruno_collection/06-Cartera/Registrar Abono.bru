@@ -1,0 +1,19 @@
+meta {
+  name: Registrar Abono
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/cartera/abonos
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id_venta": 1,
+    "monto": 200000,
+    "observacion": "Abono parcial en efectivo"
+  }
+}

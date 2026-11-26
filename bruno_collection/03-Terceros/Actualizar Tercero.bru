@@ -1,0 +1,22 @@
+meta {
+  name: Actualizar Tercero
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/terceros/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Juan Perez Actualizado",
+    "tipo": "cliente",
+    "nit": "12345678-9",
+    "correo": "juan.nuevo@empresa.com",
+    "telefono": "3009876543",
+    "direccion": "Carrera 5 # 10-15"
+  }
+}

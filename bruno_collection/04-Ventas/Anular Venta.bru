@@ -1,0 +1,15 @@
+meta {
+  name: Anular Venta
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/ventas/1/anular
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

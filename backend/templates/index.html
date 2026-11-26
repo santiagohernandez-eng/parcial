@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proyecto BD2 - Gestión ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --primary-color: #0d6efd;
+      --secondary-color: #1e293b;
+      --bg-light: #f8fafc;
+    }
+    body {
+      background-color: var(--bg-light);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .card-header {
+      background: white;
+      border-bottom: 1px solid #edf2f7;
+      font-weight: 600;
+      padding: 1rem 1.25rem;
+    }
+    .table thead th {
+      background-color: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .nav-pills .nav-link {
+      font-weight: 500;
+      color: #64748b;
+      border-radius: 8px;
+      padding: 0.6rem 1.2rem;
+      transition: all 0.2s;
+    }
+    .nav-pills .nav-link.active {
+      background-color: var(--primary-color);
+      color: white;
+      box-shadow: 0 4px 10px rgba(13,110,253,0.25);
+    }
+    .badge-stock {
+      font-size: 0.85rem;
+      padding: 0.35em 0.65em;
+    }
+    .total-banner {
+      background: #0f172a;
+      color: #38bdf8;
+      border-radius: 8px;
+      padding: 0.75rem 1.25rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    .action-btn {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center" href="#">
+        <i class="bi bi-database-fill-gear text-primary fs-3 me-2"></i>
+        <span>Proyecto BD2 <small class="text-secondary fs-6 fw-normal ms-1">| Ventas, Pedidos, Productos y Terceros</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 d-none d-md-inline-block">
+          <i class="bi bi-hdd-network me-1"></i> MySQL + Flask
+        </span>
+        <div id="authNavContainer">
+          <button class="btn btn-primary btn-sm" onclick="abrirModalLogin()">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid px-4 py-4">
+    <div id="alertContainer"></div>
+
+    <ul class="nav nav-pills mb-4 gap-2" id="mainTab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="ventas-tab" data-bs-toggle="pill" data-bs-target="#ventas-content" type="button" role="tab">
+          <i class="bi bi-cart-check-fill me-1"></i> Ventas (Facturación)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pedidos-tab" data-bs-toggle="pill" data-bs-target="#pedidos-content" type="button" role="tab">
+          <i class="bi bi-box-seam-fill me-1"></i> Pedidos (Compras)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="productos-tab" data-bs-toggle="pill" data-bs-target="#productos-content" type="button" role="tab">
+          <i class="bi bi-tag-fill me-1"></i> Productos
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="terceros-tab" data-bs-toggle="pill" data-bs-target="#terceros-content" type="button" role="tab">
+          <i class="bi bi-people-fill me-1"></i> Terceros
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="cartera-tab" data-bs-toggle="pill" data-bs-target="#cartera-content" type="button" role="tab" onclick="cargarCartera()">
+          <i class="bi bi-wallet2 me-1"></i> Cartera (Abonos)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="reportes-tab" data-bs-toggle="pill" data-bs-target="#reportes-content" type="button" role="tab" onclick="cargarReportes()">
+          <i class="bi bi-bar-chart-fill me-1"></i> Reportes
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="mainTabContent">
+
+      <!-- ==================== SECCION: VENTAS ==================== -->
+      <div class="tab-pane fade show active" id="ventas-content" role="tabpanel">
+        <div class="row g-4">
+          <!-- Formulario Maestro-Detalle de Venta -->
+          <div class="col-lg-5">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-plus-circle text-primary me-2"></i>Nueva Venta (Maestro - Detalle)</span>
+              </div>
+              <div class="card-body">
+                <form id="formVenta">
+                  <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                      <label class="form-label small fw-bold">Cliente (Tercero)</label>
+                      <select class="form-select form-select-sm" id="ventaTercero" required>
+                        <option value="">Seleccione cliente...</option>
+                      </select>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">Vendedor</label>
+                      <select class="form-select form-select-sm" id="ventaUsuario" required>
+                        <option value="">Seleccione...</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <hr class="text-muted my-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small fw-bold mb-0">Detalle de Productos</label>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="agregarLineaDetalleVenta()">
+                      <i class="bi bi-plus-lg me-1"></i>Añadir Producto
+                    </button>
+                  </div>
+
+                  <div id="contenedorDetalleVenta" class="mb-3 d-flex flex-column gap-2"></div>
+
+                  <div class="total-banner d-flex justify-content-between align-items-center mb-3">
+                    <span class="fs-6 text-white-50">Total Venta:</span>
+                    <span id="lblTotalVenta">$0.00</span>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="bi bi-check2-circle me-1"></i> Registrar Venta
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Historial de Ventas -->
+          <div class="col-lg-7">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2 text-primary"></i>Historial de Ventas</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="cargarVentas()">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                </button>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># ID</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Vendedor</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaVentas"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECCION: PEDIDOS ==================== -->
+      <div class="tab-pane fade" id="pedidos-content" role="tabpanel">
+        <div class="row g-4">
+          <!-- Formulario Maestro-Detalle de Pedidos -->
+          <div class="col-lg-5">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-box-arrow-in-down text-success me-2"></i>Nuevo Pedido (Compra a Proveedor)</span>
+              </div>
+              <div class="card-body">
+                <form id="formPedido">
+                  <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                      <label class="form-label small fw-bold">Proveedor / Tercero</label>
+                      <select class="form-select form-select-sm" id="pedidoTercero" required>
+                        <option value="">Seleccione proveedor...</option>
+                      </select>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">Responsable</label>
+                      <select class="form-select form-select-sm" id="pedidoUsuario" required>
+                        <option value="">Seleccione...</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <hr class="text-muted my-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small fw-bold mb-0">Productos del Pedido</label>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="agregarLineaDetallePedido()">
+                      <i class="bi bi-plus-lg me-1"></i>Añadir Producto
+                    </button>
+                  </div>
+
+                  <div id="contenedorDetallePedido" class="mb-3 d-flex flex-column gap-2"></div>
+
+                  <div class="total-banner d-flex justify-content-between align-items-center mb-3">
+                    <span class="fs-6 text-white-50">Total Pedido:</span>
+                    <span id="lblTotalPedido">$0.00</span>
+                  </div>
+
+                  <button type="submit" class="btn btn-success w-100 py-2">
+                    <i class="bi bi-check2-all me-1"></i> Registrar Pedido
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Historial de Pedidos -->
+          <div class="col-lg-7">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-receipt me-2 text-success"></i>Historial de Pedidos</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="cargarPedidos()">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                </button>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># ID</th>
+                        <th>Fecha</th>
+                        <th>Proveedor</th>
+                        <th>Responsable</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaPedidos"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECCION: PRODUCTOS ==================== -->
+      <div class="tab-pane fade" id="productos-content" role="tabpanel">
+        <div class="row g-4">
+          <!-- Formulario Producto -->
+          <div class="col-lg-4">
+            <div class="card">
+              <div class="card-header">
+                <span id="productoFormTitle"><i class="bi bi-plus-square text-primary me-2"></i>Registrar Producto</span>
+              </div>
+              <div class="card-body">
+                <form id="formProducto">
+                  <input type="hidden" id="prodId">
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Nombre del Producto</label>
+                    <input type="text" class="form-control form-control-sm" id="prodNombre" required>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-bold">Stock Inicial</label>
+                      <input type="number" class="form-control form-control-sm" id="prodStock" value="0" min="0" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-bold">Nivel Mínimo</label>
+                      <input type="number" class="form-control form-control-sm" id="prodNivelMin" value="0" min="0">
+                    </div>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-bold">Precio Compra</label>
+                      <input type="number" step="0.01" class="form-control form-control-sm" id="prodPrecioCompra" value="0" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-bold">Precio Venta</label>
+                      <input type="number" step="0.01" class="form-control form-control-sm" id="prodPrecioVenta" value="0" required>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold">Tarifa IVA (%)</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm" id="prodIva" value="19.0">
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill" id="btnGuardarProd">
+                      <i class="bi bi-save me-1"></i> Guardar Producto
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCancelarProd" style="display:none;" onclick="cancelarEdicionProducto()">
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado Productos -->
+          <div class="col-lg-8">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-box-seam me-2 text-primary"></i>Catálogo de Productos Activos</span>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="input-group input-group-sm" style="max-width: 260px;">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" id="inputBuscarProd" class="form-control" placeholder="Buscar por nombre..." oninput="filtrarProductos()">
+                  </div>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="limpiarBusquedaProducto()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                  </button>
+                </div>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># ID</th>
+                        <th>Foto</th>
+                        <th>Nombre</th>
+                        <th>Stock</th>
+                        <th>P. Compra</th>
+                        <th>P. Venta</th>
+                        <th>IVA</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaProductos"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECCION: TERCEROS ==================== -->
+      <div class="tab-pane fade" id="terceros-content" role="tabpanel">
+        <div class="row g-4">
+          <!-- Formulario Tercero -->
+          <div class="col-lg-4">
+            <div class="card">
+              <div class="card-header">
+                <span id="terceroFormTitle"><i class="bi bi-person-plus text-primary me-2"></i>Registrar Tercero</span>
+              </div>
+              <div class="card-body">
+                <form id="formTercero">
+                  <input type="hidden" id="terceroId">
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Nombre Completo / Razón Social</label>
+                    <input type="text" class="form-control form-control-sm" id="terceroNombre" required>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Correo Electrónico</label>
+                    <input type="email" class="form-control form-control-sm" id="terceroCorreo" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold">Contacto / Teléfono</label>
+                    <input type="text" class="form-control form-control-sm" id="terceroContacto" required>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill" id="btnGuardarTercero">
+                      <i class="bi bi-save me-1"></i> Guardar Tercero
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCancelarTercero" style="display:none;" onclick="cancelarEdicionTercero()">
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado Terceros -->
+          <div class="col-lg-8">
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-people me-2 text-primary"></i>Listado de Terceros Activos</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="cargarTerceros()">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                </button>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># ID</th>
+                        <th>Nombre</th>
+                        <th>Correo</th>
+                        <th>Contacto</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaTerceros"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECCION: REPORTES ==================== -->
+      <div class="tab-pane fade" id="reportes-content" role="tabpanel">
+        <div class="row g-4">
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 Productos Más Vendidos</span>
+                <span class="badge bg-secondary small">SUM + GROUP BY + JOIN</span>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Producto</th>
+                        <th class="text-center">Unidades</th>
+                        <th class="text-end">Total Ingresos</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaTopProductos">
+                      <tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-hourglass-split me-2"></i>Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Inventario Crítico (Stock ≤ Mínimo)</span>
+                <span class="badge bg-secondary small">WHERE comparación</span>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># ID</th>
+                        <th>Producto</th>
+                        <th class="text-center">Stock Actual</th>
+                        <th class="text-center">Mínimo</th>
+                        <th class="text-center">Faltan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaInventarioCritico">
+                      <tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-hourglass-split me-2"></i>Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar2-month-fill text-primary me-2"></i>Ventas Mensuales — Año en Curso</span>
+                <span class="badge bg-secondary small">GROUP BY MONTH + SUM + COUNT</span>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>Mes</th>
+                        <th class="text-center">Nº Ventas</th>
+                        <th class="text-end">Total Ingresos</th>
+                        <th>Progreso</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaVentasMensuales">
+                      <tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-hourglass-split me-2"></i>Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==================== SECCION: CARTERA ==================== -->
+      <div class="tab-pane fade" id="cartera-content" role="tabpanel">
+        <div class="row g-4">
+          <div class="col-12">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-wallet2 me-2 text-primary"></i>Cartera y Cuentas por Cobrar (Ventas a Crédito)</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="cargarCartera()">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                </button>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th># Factura</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Contacto</th>
+                        <th>Total Venta</th>
+                        <th>Total Abonado</th>
+                        <th>Saldo Pendiente</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaCartera">
+                      <tr><td colspan="9" class="text-center text-muted py-4"><i class="bi bi-hourglass-split me-2"></i>Cargando cartera...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal Registrar Abono -->
+  <div class="modal fade" id="modalAbono" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h6 class="modal-title mb-0" id="modalAbonoTitulo"><i class="bi bi-cash-stack me-2"></i>Registrar Abono</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formAbono">
+            <input type="hidden" id="abonoIdVenta">
+            <div class="bg-light p-3 rounded mb-3 small">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Cliente:</span>
+                <strong id="abonoCliente">-</strong>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Total Factura:</span>
+                <strong id="abonoTotalFactura">$0.00</strong>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span class="text-muted">Saldo Pendiente:</span>
+                <strong class="text-danger fs-6" id="abonoSaldoPendiente">$0.00</strong>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Monto del Abono ($)</label>
+              <input type="number" step="0.01" min="1" class="form-control" id="abonoMonto" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Observación / Forma de Pago</label>
+              <input type="text" class="form-control" id="abonoObservacion" placeholder="Ej. Transferencia Bancolombia, Efectivo...">
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2">
+              <i class="bi bi-check-circle me-1"></i> Confirmar Abono (Recibo de Caja)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Historial Recibos -->
+  <div class="modal fade" id="modalRecibos" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-light">
+          <h5 class="modal-title" id="modalRecibosTitulo"><i class="bi bi-receipt-cutoff me-2"></i>Recibos de Caja</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th># Recibo</th>
+                  <th>Fecha</th>
+                  <th>Monto Abonado</th>
+                  <th>Observación</th>
+                  <th>Recibido Por</th>
+                </tr>
+              </thead>
+              <tbody id="tablaListaRecibos"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Detalle Venta/Pedido -->
+  <div class="modal fade" id="modalDetalle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-light">
+          <h5 class="modal-title" id="modalDetalleTitulo">Detalle de Registro</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="modalDetalleCuerpo"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Login -->
+  <div class="modal fade" id="modalLogin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h6 class="modal-title mb-0"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Iniciar Sesión</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="formLogin">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Correo Electrónico</label>
+              <input type="email" class="form-control" id="loginCorreo" placeholder="correo@empresa.com" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Contraseña</label>
+              <input type="password" class="form-control" id="loginContrasena" placeholder="••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Subir Foto Producto -->
+  <div class="modal fade" id="modalSubirFoto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header bg-info text-dark">
+          <h6 class="modal-title mb-0"><i class="bi bi-camera-fill me-2"></i>Subir Fotografía</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formSubirFoto">
+            <input type="hidden" id="fotoIdProducto">
+            <p class="small text-muted mb-2">Producto: <strong id="fotoNombreProducto" class="text-dark"></strong></p>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Seleccionar Imagen</label>
+              <input type="file" class="form-control form-control-sm" id="inputArchivoFoto" accept="image/*" required>
+              <div class="form-text small">Formatos: PNG, JPG, JPEG, WEBP</div>
+            </div>
+            <button type="submit" class="btn btn-info w-100 py-2 text-dark fw-bold">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> Subir Foto
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let productosCache = [];
+    let tercerosCache = [];
+    let usuariosCache = [];
+    let modalDetalleBS = null;
+    let modalLoginBS = null;
+    let modalAbonoBS = null;
+    let modalRecibosBS = null;
+    let modalSubirFotoBS = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      modalDetalleBS = new bootstrap.Modal(document.getElementById('modalDetalle'));
+      modalLoginBS = new bootstrap.Modal(document.getElementById('modalLogin'));
+      modalAbonoBS = new bootstrap.Modal(document.getElementById('modalAbono'));
+      modalRecibosBS = new bootstrap.Modal(document.getElementById('modalRecibos'));
+      modalSubirFotoBS = new bootstrap.Modal(document.getElementById('modalSubirFoto'));
+      actualizarEstadoAuth();
+      cargarTodo();
+
+      document.getElementById('formLogin').addEventListener('submit', procesarLogin);
+      document.getElementById('formAbono').addEventListener('submit', guardarAbono);
+      document.getElementById('formSubirFoto').addEventListener('submit', procesarSubidaFoto);
+      document.getElementById('formProducto').addEventListener('submit', guardarProducto);
+      document.getElementById('formTercero').addEventListener('submit', guardarTercero);
+      document.getElementById('formVenta').addEventListener('submit', guardarVenta);
+      document.getElementById('formPedido').addEventListener('submit', guardarPedido);
+    });
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('erp_token') || '';
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      };
+    }
+
+    function abrirModalLogin() {
+      modalLoginBS.show();
+    }
+
+    function cerrarSesion() {
+      fetch('/api/auth/logout', { method: 'POST' }).finally(() => {
+        localStorage.removeItem('erp_token');
+        localStorage.removeItem('erp_usuario');
+        actualizarEstadoAuth();
+        showAlert('Sesión cerrada correctamente.', 'info');
+      });
+    }
+
+    async function procesarLogin(e) {
+      e.preventDefault();
+      const correo = document.getElementById('loginCorreo').value.trim();
+      const contrasena = document.getElementById('loginContrasena').value;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ correo, contrasena })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          localStorage.setItem('erp_token', data.token);
+          localStorage.setItem('erp_usuario', JSON.stringify(data.usuario));
+          modalLoginBS.hide();
+          document.getElementById('formLogin').reset();
+          actualizarEstadoAuth();
+          showAlert(`¡Bienvenido de nuevo, ${data.usuario.nombre}!`);
+        } else {
+          showAlert(data.error || 'Credenciales inválidas', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión al iniciar sesión', 'danger');
+      }
+    }
+
+    function actualizarEstadoAuth() {
+      const container = document.getElementById('authNavContainer');
+      const token = localStorage.getItem('erp_token');
+      const usuarioJson = localStorage.getItem('erp_usuario');
+      if (token && usuarioJson) {
+        try {
+          const user = JSON.parse(usuarioJson);
+          container.innerHTML = `
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-white-50 small"><i class="bi bi-person-circle text-primary me-1"></i>${user.nombre}</span>
+              <button class="btn btn-outline-light btn-sm action-btn" onclick="cerrarSesion()" title="Cerrar sesión">
+                <i class="bi bi-box-arrow-right"></i>
+              </button>
+            </div>
+          `;
+          return;
+        } catch (e) {}
+      }
+      container.innerHTML = `
+        <button class="btn btn-primary btn-sm" onclick="abrirModalLogin()">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+        </button>
+      `;
+    }
+
+    function showAlert(msg, type = 'success') {
+      const container = document.getElementById('alertContainer');
+      container.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show shadow-sm" role="alert">
+          <i class="bi bi-${type === 'success' ? 'check-circle-fill' : 'exclamation-triangle-fill'} me-2"></i>
+          ${msg}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+      setTimeout(() => {
+        container.innerHTML = '';
+      }, 5000);
+    }
+
+    async function cargarTodo() {
+      await Promise.all([
+        cargarProductos(),
+        cargarTerceros(),
+        cargarUsuarios(),
+        cargarVentas(),
+        cargarPedidos(),
+        cargarCartera()
+      ]);
+      agregarLineaDetalleVenta();
+      agregarLineaDetallePedido();
+    }
+
+    // ================= PRODUCTOS =================
+    async function cargarProductos(nombre = '') {
+      try {
+        const url = nombre ? `/api/productos/?nombre=${encodeURIComponent(nombre)}` : '/api/productos/';
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!nombre) {
+          productosCache = data;
+          actualizarSelectsProductos();
+        }
+        const tbody = document.getElementById('tablaProductos');
+        tbody.innerHTML = '';
+        if (!data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No se encontraron productos coincidentes</td></tr>';
+          return;
+        }
+        data.forEach(p => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge bg-light text-dark border">#${p.id_producto}</span></td>
+              <td class="text-center">
+                ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;">` : `<span class="badge bg-light text-muted border p-2"><i class="bi bi-image"></i></span>`}
+              </td>
+              <td class="fw-semibold">${p.nombre}</td>
+              <td><span class="badge ${p.cantidad_stock <= p.nivel_minimo ? 'bg-danger' : 'bg-success'} badge-stock">${p.cantidad_stock} und</span></td>
+              <td>$${Number(p.precioCompra).toLocaleString('es-CO')}</td>
+              <td class="fw-bold text-primary">$${Number(p.precioVenta).toLocaleString('es-CO')}</td>
+              <td>${p.tarifa_iva}%</td>
+              <td>
+                <button class="btn btn-outline-info btn-sm action-btn me-1" onclick="abrirModalSubirFoto(${p.id_producto}, '${p.nombre.replace(/'/g, "\\'")}')" title="Subir / Cambiar foto"><i class="bi bi-camera"></i></button>
+                <button class="btn btn-outline-warning btn-sm action-btn me-1" onclick="editarProducto(${p.id_producto})"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-outline-danger btn-sm action-btn" onclick="eliminarProducto(${p.id_producto})"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function abrirModalSubirFoto(id, nombre) {
+      document.getElementById('fotoIdProducto').value = id;
+      document.getElementById('fotoNombreProducto').innerText = `#${id} - ${nombre}`;
+      document.getElementById('inputArchivoFoto').value = '';
+      modalSubirFotoBS.show();
+    }
+
+    async function procesarSubidaFoto(e) {
+      e.preventDefault();
+      const id = document.getElementById('fotoIdProducto').value;
+      const fileInput = document.getElementById('inputArchivoFoto');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showAlert('Selecciona un archivo de imagen', 'warning');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('imagen', fileInput.files[0]);
+
+      try {
+        const res = await fetch(`/api/productos/${id}/imagen`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showAlert(`✅ ${data.mensaje}`);
+          modalSubirFotoBS.hide();
+          cargarProductos();
+        } else {
+          showAlert(`❌ ${data.error || data.error_db || 'Error al subir imagen'}`, 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión al subir imagen', 'danger');
+      }
+    }
+
+
+    function filtrarProductos() {
+      const q = document.getElementById('inputBuscarProd').value.trim();
+      cargarProductos(q);
+    }
+
+    function limpiarBusquedaProducto() {
+      document.getElementById('inputBuscarProd').value = '';
+      cargarProductos();
+    }
+
+    async function guardarProducto(e) {
+      e.preventDefault();
+      const id = document.getElementById('prodId').value;
+      const payload = {
+        nombre: document.getElementById('prodNombre').value.trim(),
+        cantidad_stock: parseInt(document.getElementById('prodStock').value) || 0,
+        nivel_minimo: parseInt(document.getElementById('prodNivelMin').value) || 0,
+        precioCompra: parseFloat(document.getElementById('prodPrecioCompra').value) || 0,
+        precioVenta: parseFloat(document.getElementById('prodPrecioVenta').value) || 0,
+        tarifa_iva: parseFloat(document.getElementById('prodIva').value) || 0
+      };
+
+      const url = id ? `/api/productos/${id}` : '/api/productos/';
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(result.mensaje || 'Producto guardado con éxito');
+          cancelarEdicionProducto();
+          cargarProductos();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al guardar producto', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    function editarProducto(id) {
+      const p = productosCache.find(x => x.id_producto === id);
+      if (!p) return;
+      document.getElementById('prodId').value = p.id_producto;
+      document.getElementById('prodNombre').value = p.nombre;
+      document.getElementById('prodStock').value = p.cantidad_stock;
+      document.getElementById('prodNivelMin').value = p.nivel_minimo;
+      document.getElementById('prodPrecioCompra').value = p.precioCompra;
+      document.getElementById('prodPrecioVenta').value = p.precioVenta;
+      document.getElementById('prodIva').value = p.tarifa_iva;
+
+      document.getElementById('productoFormTitle').innerHTML = `<i class="bi bi-pencil-square text-warning me-2"></i>Editar Producto #${id}`;
+      document.getElementById('btnGuardarProd').innerText = 'Actualizar Producto';
+      document.getElementById('btnCancelarProd').style.display = 'inline-block';
+    }
+
+    function cancelarEdicionProducto() {
+      document.getElementById('formProducto').reset();
+      document.getElementById('prodId').value = '';
+      document.getElementById('productoFormTitle').innerHTML = `<i class="bi bi-plus-square text-primary me-2"></i>Registrar Producto`;
+      document.getElementById('btnGuardarProd').innerHTML = `<i class="bi bi-save me-1"></i> Guardar Producto`;
+      document.getElementById('btnCancelarProd').style.display = 'none';
+    }
+
+    async function eliminarProducto(id) {
+      if (!confirm(`¿Desea inactivar el producto #${id}?`)) return;
+      try {
+        const res = await fetch(`/api/productos/${id}`, { method: 'DELETE' });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(result.mensaje);
+          cargarProductos();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al eliminar', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    // ================= TERCEROS =================
+    async function cargarTerceros() {
+      try {
+        const res = await fetch('/api/terceros/');
+        const data = await res.json();
+        tercerosCache = data;
+        const tbody = document.getElementById('tablaTerceros');
+        tbody.innerHTML = '';
+        data.forEach(t => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge bg-light text-dark border">#${t.id_tercero}</span></td>
+              <td class="fw-semibold">${t.nombre}</td>
+              <td>${t.correo}</td>
+              <td><i class="bi bi-telephone text-muted me-1"></i>${t.contacto}</td>
+              <td>
+                <button class="btn btn-outline-warning btn-sm action-btn me-1" onclick="editarTercero(${t.id_tercero})"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-outline-danger btn-sm action-btn" onclick="eliminarTercero(${t.id_tercero})"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        });
+        actualizarSelectsTerceros();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    async function guardarTercero(e) {
+      e.preventDefault();
+      const id = document.getElementById('terceroId').value;
+      const payload = {
+        nombre: document.getElementById('terceroNombre').value.trim(),
+        correo: document.getElementById('terceroCorreo').value.trim(),
+        contacto: document.getElementById('terceroContacto').value.trim()
+      };
+
+      const url = id ? `/api/terceros/${id}` : '/api/terceros/';
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(result.mensaje || 'Tercero guardado con éxito');
+          cancelarEdicionTercero();
+          cargarTerceros();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al guardar tercero', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    function editarTercero(id) {
+      const t = tercerosCache.find(x => x.id_tercero === id);
+      if (!t) return;
+      document.getElementById('terceroId').value = t.id_tercero;
+      document.getElementById('terceroNombre').value = t.nombre;
+      document.getElementById('terceroCorreo').value = t.correo;
+      document.getElementById('terceroContacto').value = t.contacto;
+
+      document.getElementById('terceroFormTitle').innerHTML = `<i class="bi bi-pencil-square text-warning me-2"></i>Editar Tercero #${id}`;
+      document.getElementById('btnGuardarTercero').innerText = 'Actualizar Tercero';
+      document.getElementById('btnCancelarTercero').style.display = 'inline-block';
+    }
+
+    function cancelarEdicionTercero() {
+      document.getElementById('formTercero').reset();
+      document.getElementById('terceroId').value = '';
+      document.getElementById('terceroFormTitle').innerHTML = `<i class="bi bi-person-plus text-primary me-2"></i>Registrar Tercero`;
+      document.getElementById('btnGuardarTercero').innerHTML = `<i class="bi bi-save me-1"></i> Guardar Tercero`;
+      document.getElementById('btnCancelarTercero').style.display = 'none';
+    }
+
+    async function eliminarTercero(id) {
+      if (!confirm(`¿Desea inactivar el tercero #${id}?`)) return;
+      try {
+        const res = await fetch(`/api/terceros/${id}`, { method: 'DELETE' });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(result.mensaje);
+          cargarTerceros();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al eliminar', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    // ================= USUARIOS =================
+    async function cargarUsuarios() {
+      try {
+        const res = await fetch('/api/usuarios/');
+        const data = await res.json();
+        usuariosCache = data;
+        actualizarSelectsUsuarios();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    function actualizarSelectsTerceros() {
+      const vSelect = document.getElementById('ventaTercero');
+      const pSelect = document.getElementById('pedidoTercero');
+      const opts = '<option value="">Seleccione tercero...</option>' +
+        tercerosCache.map(t => `<option value="${t.id_tercero}">${t.nombre} (${t.contacto})</option>`).join('');
+      vSelect.innerHTML = opts;
+      pSelect.innerHTML = opts;
+    }
+
+    function actualizarSelectsUsuarios() {
+      const vSelect = document.getElementById('ventaUsuario');
+      const pSelect = document.getElementById('pedidoUsuario');
+      const opts = '<option value="">Seleccione usuario...</option>' +
+        usuariosCache.map(u => `<option value="${u.id_usuario}">${u.nombre} (${u.correo})</option>`).join('');
+      vSelect.innerHTML = opts;
+      pSelect.innerHTML = opts;
+      if (usuariosCache.length > 0) {
+        vSelect.value = usuariosCache[0].id_usuario;
+        pSelect.value = usuariosCache[0].id_usuario;
+      }
+    }
+
+    function actualizarSelectsProductos() {
+      document.querySelectorAll('.select-prod-venta').forEach(s => {
+        const val = s.value;
+        s.innerHTML = '<option value="">Seleccione producto...</option>' +
+          productosCache.map(p => `<option value="${p.id_producto}" data-precio="${p.precioVenta}" data-stock="${p.cantidad_stock}">${p.nombre} (Stock: ${p.cantidad_stock} | $${Number(p.precioVenta).toLocaleString('es-CO')})</option>`).join('');
+        if (val) s.value = val;
+      });
+
+      document.querySelectorAll('.select-prod-pedido').forEach(s => {
+        const val = s.value;
+        s.innerHTML = '<option value="">Seleccione producto...</option>' +
+          productosCache.map(p => `<option value="${p.id_producto}" data-precio="${p.precioCompra}">${p.nombre} (P.Compra: $${Number(p.precioCompra).toLocaleString('es-CO')})</option>`).join('');
+        if (val) s.value = val;
+      });
+    }
+
+    // ================= MAESTRO-DETALLE VENTAS =================
+    function agregarLineaDetalleVenta() {
+      const contenedor = document.getElementById('contenedorDetalleVenta');
+      const rowId = Date.now() + Math.random().toString(36).substring(2, 5);
+      const row = document.createElement('div');
+      row.className = 'border rounded p-2 bg-light row-detalle-venta';
+      row.id = `row-v-${rowId}`;
+      row.innerHTML = `
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <select class="form-select form-select-sm select-prod-venta" onchange="cambioProductoVenta('${rowId}')" required>
+              <option value="">Seleccione producto...</option>
+              ${productosCache.map(p => `<option value="${p.id_producto}" data-precio="${p.precioVenta}" data-stock="${p.cantidad_stock}">${p.nombre} (Stock: ${p.cantidad_stock} | $${Number(p.precioVenta).toLocaleString('es-CO')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <input type="number" class="form-control form-control-sm cantidad-venta" placeholder="Cant." min="1" value="1" oninput="calcularTotalVenta()" required>
+          </div>
+          <div class="col-md-3">
+            <input type="number" step="0.01" class="form-control form-control-sm precio-venta" placeholder="Precio" value="0" oninput="calcularTotalVenta()" required>
+          </div>
+          <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerLineaVenta('${rowId}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      `;
+      contenedor.appendChild(row);
+      calcularTotalVenta();
+    }
+
+    function cambioProductoVenta(rowId) {
+      const row = document.getElementById(`row-v-${rowId}`);
+      const select = row.querySelector('.select-prod-venta');
+      const opt = select.selectedOptions[0];
+      if (opt && opt.value) {
+        row.querySelector('.precio-venta').value = opt.getAttribute('data-precio') || 0;
+      }
+      calcularTotalVenta();
+    }
+
+    function removerLineaVenta(rowId) {
+      const row = document.getElementById(`row-v-${rowId}`);
+      if (row) row.remove();
+      calcularTotalVenta();
+    }
+
+    function calcularTotalVenta() {
+      let total = 0;
+      document.querySelectorAll('.row-detalle-venta').forEach(row => {
+        const cant = parseFloat(row.querySelector('.cantidad-venta').value) || 0;
+        const precio = parseFloat(row.querySelector('.precio-venta').value) || 0;
+        total += (cant * precio);
+      });
+      document.getElementById('lblTotalVenta').innerText = `$${total.toLocaleString('es-CO', {minimumFractionDigits: 2})}`;
+    }
+
+    async function guardarVenta(e) {
+      e.preventDefault();
+      const id_tercero = parseInt(document.getElementById('ventaTercero').value);
+      const id_usuario = parseInt(document.getElementById('ventaUsuario').value);
+      const rows = document.querySelectorAll('.row-detalle-venta');
+
+      const detalles = [];
+      rows.forEach(row => {
+        const id_producto = parseInt(row.querySelector('.select-prod-venta').value);
+        const cantidad = parseInt(row.querySelector('.cantidad-venta').value) || 0;
+        const precioUnitario = parseFloat(row.querySelector('.precio-venta').value) || 0;
+        if (id_producto && cantidad > 0) {
+          detalles.push({ id_producto, cantidad, precioUnitario });
+        }
+      });
+
+      if (detalles.length === 0) {
+        showAlert('Agregue al menos un producto a la venta.', 'warning');
+        return;
+      }
+
+      const payload = { id_tercero, id_usuario, detalles };
+
+      try {
+        const res = await fetch('/api/ventas/', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (res.status === 401) {
+          showAlert('🔒 ' + (result.error || 'Debes iniciar sesión para registrar una venta'), 'warning');
+          abrirModalLogin();
+          return;
+        }
+        if (res.ok) {
+          showAlert(`Venta registrada exitosamente con ID #${result.id_venta}`);
+          document.getElementById('contenedorDetalleVenta').innerHTML = '';
+          agregarLineaDetalleVenta();
+          cargarVentas();
+          cargarProductos();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al procesar la venta', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    async function cargarVentas() {
+      try {
+        const res = await fetch('/api/ventas/');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaVentas');
+        tbody.innerHTML = '';
+        data.forEach(v => {
+          const anulada = v.estado_venta === 'Anulado';
+          const badgeColor = anulada ? 'bg-danger' : 'bg-info text-dark';
+          tbody.innerHTML += `
+            <tr class="${anulada ? 'table-secondary text-muted' : ''}">
+              <td><span class="badge bg-primary">#${v.id_venta}</span></td>
+              <td class="small">${v.fecha_venta}</td>
+              <td class="fw-semibold">${v.nombre_tercero}</td>
+              <td class="small text-muted">${v.nombre_usuario}</td>
+              <td class="fw-bold ${anulada ? 'text-muted text-decoration-line-through' : 'text-success'}">$${Number(v.total_venta).toLocaleString('es-CO')}</td>
+              <td><span class="badge ${badgeColor}">${v.estado_venta}</span></td>
+              <td class="d-flex gap-1">
+                <button class="btn btn-outline-primary btn-sm action-btn" onclick="verDetalleVenta(${v.id_venta})">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button class="btn btn-outline-danger btn-sm action-btn" onclick="anularVenta(${v.id_venta})" ${anulada ? 'disabled title="Ya anulada"' : 'title="Anular venta"'}>
+                  <i class="bi bi-x-circle"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    async function anularVenta(id_venta) {
+      if (!confirm(`¿Está seguro de ANULAR la venta #${id_venta}?\n\nEsta acción revertirá el stock automáticamente mediante un trigger en la base de datos y no se puede deshacer.`)) return;
+      try {
+        const res = await fetch(`/api/ventas/${id_venta}/anular`, {
+          method: 'PUT',
+          headers: getAuthHeaders()
+        });
+        const result = await res.json();
+        if (res.status === 401) {
+          showAlert('🔒 ' + (result.error || 'Debes iniciar sesión para anular una venta'), 'warning');
+          abrirModalLogin();
+          return;
+        }
+        if (res.ok) {
+          showAlert(`✅ ${result.mensaje}`);
+          cargarVentas();
+          cargarProductos();
+        } else {
+          showAlert(`❌ Error BD: ${result.error_db || result.error}`, 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión al anular la venta.', 'danger');
+      }
+    }
+
+    async function verDetalleVenta(id) {
+      try {
+        const res = await fetch(`/api/ventas/${id}`);
+        const v = await res.json();
+        if (!res.ok) {
+          showAlert(v.error || 'No se pudo cargar la venta', 'danger');
+          return;
+        }
+
+        document.getElementById('modalDetalleTitulo').innerText = `Factura de Venta #${v.id_venta}`;
+        let html = `
+          <div class="row g-2 mb-3 bg-light p-3 rounded">
+            <div class="col-md-6">
+              <p class="mb-1"><strong>Cliente:</strong> ${v.nombre_tercero}</p>
+              <p class="mb-1"><strong>Contacto:</strong> ${v.contacto || 'N/A'}</p>
+              <p class="mb-0"><strong>Correo:</strong> ${v.correo || 'N/A'}</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+              <p class="mb-1"><strong>Fecha:</strong> ${v.fecha_venta}</p>
+              <p class="mb-1"><strong>Vendedor:</strong> ${v.nombre_usuario}</p>
+              <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-success">${v.estado_venta}</span></p>
+            </div>
+          </div>
+          <h6>Items de la Venta</h6>
+          <table class="table table-bordered table-sm align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Producto</th>
+                <th class="text-center">Cant.</th>
+                <th class="text-end">P. Unitario</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        v.detalles.forEach(d => {
+          html += `
+            <tr>
+              <td>${d.nombre_producto}</td>
+              <td class="text-center">${d.cantidad}</td>
+              <td class="text-end">$${Number(d.precioUnitario).toLocaleString('es-CO')}</td>
+              <td class="text-end fw-semibold">$${Number(d.subtotal).toLocaleString('es-CO')}</td>
+            </tr>
+          `;
+        });
+        html += `
+            </tbody>
+            <tfoot>
+              <tr class="table-active">
+                <th colspan="3" class="text-end">Total General:</th>
+                <th class="text-end text-primary fs-6">$${Number(v.total_venta).toLocaleString('es-CO')}</th>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+        document.getElementById('modalDetalleCuerpo').innerHTML = html;
+        modalDetalleBS.show();
+      } catch (err) {
+        showAlert('Error al consultar venta', 'danger');
+      }
+    }
+
+    // ================= MAESTRO-DETALLE PEDIDOS =================
+    function agregarLineaDetallePedido() {
+      const contenedor = document.getElementById('contenedorDetallePedido');
+      const rowId = Date.now() + Math.random().toString(36).substring(2, 5);
+      const row = document.createElement('div');
+      row.className = 'border rounded p-2 bg-light row-detalle-pedido';
+      row.id = `row-p-${rowId}`;
+      row.innerHTML = `
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <select class="form-select form-select-sm select-prod-pedido" onchange="cambioProductoPedido('${rowId}')" required>
+              <option value="">Seleccione producto...</option>
+              ${productosCache.map(p => `<option value="${p.id_producto}" data-precio="${p.precioCompra}">${p.nombre} (P.Compra: $${Number(p.precioCompra).toLocaleString('es-CO')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <input type="number" class="form-control form-control-sm cantidad-pedido" placeholder="Cant." min="1" value="1" oninput="calcularTotalPedido()" required>
+          </div>
+          <div class="col-md-3">
+            <input type="number" step="0.01" class="form-control form-control-sm precio-pedido" placeholder="Precio" value="0" oninput="calcularTotalPedido()" required>
+          </div>
+          <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerLineaPedido('${rowId}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      `;
+      contenedor.appendChild(row);
+      calcularTotalPedido();
+    }
+
+    function cambioProductoPedido(rowId) {
+      const row = document.getElementById(`row-p-${rowId}`);
+      const select = row.querySelector('.select-prod-pedido');
+      const opt = select.selectedOptions[0];
+      if (opt && opt.value) {
+        row.querySelector('.precio-pedido').value = opt.getAttribute('data-precio') || 0;
+      }
+      calcularTotalPedido();
+    }
+
+    function removerLineaPedido(rowId) {
+      const row = document.getElementById(`row-p-${rowId}`);
+      if (row) row.remove();
+      calcularTotalPedido();
+    }
+
+    function calcularTotalPedido() {
+      let total = 0;
+      document.querySelectorAll('.row-detalle-pedido').forEach(row => {
+        const cant = parseFloat(row.querySelector('.cantidad-pedido').value) || 0;
+        const precio = parseFloat(row.querySelector('.precio-pedido').value) || 0;
+        total += (cant * precio);
+      });
+      document.getElementById('lblTotalPedido').innerText = `$${total.toLocaleString('es-CO', {minimumFractionDigits: 2})}`;
+    }
+
+    async function guardarPedido(e) {
+      e.preventDefault();
+      const id_tercero = parseInt(document.getElementById('pedidoTercero').value);
+      const id_usuario = parseInt(document.getElementById('pedidoUsuario').value);
+      const rows = document.querySelectorAll('.row-detalle-pedido');
+
+      const detalles = [];
+      rows.forEach(row => {
+        const id_producto = parseInt(row.querySelector('.select-prod-pedido').value);
+        const cantidad = parseInt(row.querySelector('.cantidad-pedido').value) || 0;
+        const precioUnitario = parseFloat(row.querySelector('.precio-pedido').value) || 0;
+        if (id_producto && cantidad > 0) {
+          detalles.push({ id_producto, cantidad, precioUnitario });
+        }
+      });
+
+      if (detalles.length === 0) {
+        showAlert('Agregue al menos un producto al pedido.', 'warning');
+        return;
+      }
+
+      const payload = { id_tercero, id_usuario, detalles };
+
+      try {
+        const res = await fetch('/api/pedidos/', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(`Pedido registrado exitosamente con ID #${result.id_pedido}. El stock se actualizó automáticamente.`);
+          document.getElementById('contenedorDetallePedido').innerHTML = '';
+          agregarLineaDetallePedido();
+          cargarPedidos();
+          cargarProductos();
+        } else {
+          showAlert(result.error || result.error_db || 'Error al procesar pedido', 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión', 'danger');
+      }
+    }
+
+    async function cargarPedidos() {
+      try {
+        const res = await fetch('/api/pedidos/');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaPedidos');
+        tbody.innerHTML = '';
+        data.forEach(p => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge bg-success">#${p.id_pedido}</span></td>
+              <td class="small">${p.fecha_pedido}</td>
+              <td class="fw-semibold">${p.nombre_tercero}</td>
+              <td class="small text-muted">${p.nombre_usuario}</td>
+              <td class="fw-bold text-success">$${Number(p.total_pedido).toLocaleString('es-CO')}</td>
+              <td><span class="badge bg-warning text-dark">${p.estado_pedido}</span></td>
+              <td>
+                <button class="btn btn-outline-success btn-sm action-btn" onclick="verDetallePedido(${p.id_pedido})">
+                  <i class="bi bi-eye me-1"></i>Ver
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    async function verDetallePedido(id) {
+      try {
+        const res = await fetch(`/api/pedidos/${id}`);
+        const p = await res.json();
+        if (!res.ok) {
+          showAlert(p.error || 'No se pudo cargar el pedido', 'danger');
+          return;
+        }
+
+        document.getElementById('modalDetalleTitulo').innerText = `Orden de Pedido #${p.id_pedido}`;
+        let html = `
+          <div class="row g-2 mb-3 bg-light p-3 rounded">
+            <div class="col-md-6">
+              <p class="mb-1"><strong>Proveedor:</strong> ${p.nombre_tercero}</p>
+              <p class="mb-1"><strong>Contacto:</strong> ${p.contacto || 'N/A'}</p>
+              <p class="mb-0"><strong>Correo:</strong> ${p.correo || 'N/A'}</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+              <p class="mb-1"><strong>Fecha:</strong> ${p.fecha_pedido}</p>
+              <p class="mb-1"><strong>Responsable:</strong> ${p.nombre_usuario}</p>
+              <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-warning text-dark">${p.estado_pedido}</span></p>
+            </div>
+          </div>
+          <h6>Items del Pedido</h6>
+          <table class="table table-bordered table-sm align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Producto</th>
+                <th class="text-center">Cant.</th>
+                <th class="text-end">P. Compra Unit.</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        p.detalles.forEach(d => {
+          html += `
+            <tr>
+              <td>${d.nombre_producto}</td>
+              <td class="text-center">${d.cantidad}</td>
+              <td class="text-end">$${Number(d.precioUnitario).toLocaleString('es-CO')}</td>
+              <td class="text-end fw-semibold">$${Number(d.subtotal).toLocaleString('es-CO')}</td>
+            </tr>
+          `;
+        });
+        html += `
+            </tbody>
+            <tfoot>
+              <tr class="table-active">
+                <th colspan="3" class="text-end">Total General:</th>
+                <th class="text-end text-success fs-6">$${Number(p.total_pedido).toLocaleString('es-CO')}</th>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+        document.getElementById('modalDetalleCuerpo').innerHTML = html;
+        modalDetalleBS.show();
+      } catch (err) {
+        showAlert('Error al consultar pedido', 'danger');
+      }
+    }
+
+    // ================= REPORTES =================
+    async function cargarReportes() {
+      await Promise.all([
+        cargarTopProductos(),
+        cargarInventarioCritico(),
+        cargarVentasMensuales()
+      ]);
+    }
+
+    async function cargarTopProductos() {
+      try {
+        const res = await fetch('/api/reportes/top-productos');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaTopProductos');
+        tbody.innerHTML = '';
+        if (!data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No hay datos de ventas registrados</td></tr>';
+          return;
+        }
+        data.forEach((p, idx) => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge ${idx === 0 ? 'bg-warning text-dark' : 'bg-light text-dark border'}">${idx + 1}</span></td>
+              <td class="fw-semibold">${p.nombre}</td>
+              <td class="text-center"><span class="badge bg-primary badge-stock">${p.total_unidades_vendidas} und</span></td>
+              <td class="text-end fw-bold text-success">$${Number(p.total_ingresos).toLocaleString('es-CO')}</td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    async function cargarInventarioCritico() {
+      try {
+        const res = await fetch('/api/reportes/inventario-critico');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaInventarioCritico');
+        tbody.innerHTML = '';
+        if (!data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Inventario óptimo (No hay productos en nivel crítico)</td></tr>';
+          return;
+        }
+        data.forEach(p => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge bg-light text-dark border">#${p.id_producto}</span></td>
+              <td class="fw-semibold">${p.nombre}</td>
+              <td class="text-center"><span class="badge bg-danger badge-stock">${p.cantidad_stock} und</span></td>
+              <td class="text-center">${p.nivel_minimo} und</td>
+              <td class="text-center fw-bold text-danger">${p.unidades_faltantes > 0 ? p.unidades_faltantes : 0} und</td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+
+    async function cargarVentasMensuales() {
+      try {
+        const res = await fetch('/api/reportes/ventas-mensuales');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaVentasMensuales');
+        tbody.innerHTML = '';
+        if (!data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No hay ventas registradas en el año en curso</td></tr>';
+          return;
+        }
+        const maxIngreso = Math.max(...data.map(d => d.total_ingresos), 1);
+        data.forEach(m => {
+          const pct = Math.round((m.total_ingresos / maxIngreso) * 100);
+          tbody.innerHTML += `
+            <tr>
+              <td class="fw-semibold">${m.mes_nombre}</td>
+              <td class="text-center"><span class="badge bg-info text-dark">${m.total_ventas} ventas</span></td>
+              <td class="text-end fw-bold text-success">$${Number(m.total_ingresos).toLocaleString('es-CO')}</td>
+              <td style="width: 35%;">
+                <div class="progress" style="height: 14px;">
+                  <div class="progress-bar bg-success" role="progressbar" style="width: ${pct}%;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">${pct}%</div>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ================= CARTERA Y ABONOS =================
+    async function cargarCartera() {
+      try {
+        const res = await fetch('/api/cartera/pendientes');
+        const data = await res.json();
+        const tbody = document.getElementById('tablaCartera');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (!Array.isArray(data) || data.length === 0) {
+          if (data && (data.error_db || data.error)) {
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4"><i class="bi bi-exclamation-triangle me-2"></i>Error al consultar cartera: ${data.error_db || data.error}</td></tr>`;
+          } else {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="9" class="text-center py-5">
+                  <i class="bi bi-inbox text-muted fs-1 d-block mb-2"></i>
+                  <h6 class="text-muted mb-1">No hay facturas pendientes en cartera</h6>
+                  <p class="small text-muted mb-3">Registra una nueva venta en la pestaña "Ventas" y aparecerá aquí automáticamente para gestionar sus abonos.</p>
+                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ventas-tab').click()">
+                    <i class="bi bi-plus-circle me-1"></i> Ir a Ventas
+                  </button>
+                </td>
+              </tr>
+            `;
+          }
+          return;
+        }
+
+        data.forEach(c => {
+          const pagada = c.estado_venta === 'Pagado' || c.saldo_pendiente <= 0.01;
+          const badgeColor = pagada ? 'bg-success' : 'bg-warning text-dark';
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="badge bg-primary">#${c.id_venta}</span></td>
+              <td class="small">${c.fecha_venta}</td>
+              <td class="fw-semibold">${c.nombre_tercero}</td>
+              <td class="small text-muted">${c.contacto_tercero || '-'}</td>
+              <td class="fw-bold">$${Number(c.total_venta).toLocaleString('es-CO')}</td>
+              <td class="text-success">$${Number(c.total_abonado).toLocaleString('es-CO')}</td>
+              <td class="fw-bold text-danger">$${Number(c.saldo_pendiente).toLocaleString('es-CO')}</td>
+              <td><span class="badge ${badgeColor}">${c.estado_venta}</span></td>
+              <td class="d-flex gap-1">
+                ${!pagada ? `
+                  <button class="btn btn-sm btn-outline-success action-btn" onclick="abrirModalAbono(${c.id_venta}, '${c.nombre_tercero.replace(/'/g, "\\'")}', ${c.total_venta}, ${c.saldo_pendiente})">
+                    <i class="bi bi-cash-coin me-1"></i>Abonar
+                  </button>
+                ` : ''}
+                <button class="btn btn-sm btn-outline-secondary action-btn" onclick="verRecibosVenta(${c.id_venta})" title="Ver recibos de caja">
+                  <i class="bi bi-receipt"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error(err);
+        const tbody = document.getElementById('tablaCartera');
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Error de conexión al cargar la cartera.</td></tr>';
+        }
+      }
+    }
+
+    function abrirModalAbono(id_venta, cliente, total, saldo) {
+      document.getElementById('abonoIdVenta').value = id_venta;
+      document.getElementById('abonoCliente').innerText = cliente;
+      document.getElementById('abonoTotalFactura').innerText = `$${Number(total).toLocaleString('es-CO')}`;
+      document.getElementById('abonoSaldoPendiente').innerText = `$${Number(saldo).toLocaleString('es-CO')}`;
+      document.getElementById('abonoMonto').value = '';
+      document.getElementById('abonoMonto').max = saldo;
+      document.getElementById('abonoObservacion').value = '';
+      document.getElementById('modalAbonoTitulo').innerHTML = `<i class="bi bi-cash-stack me-2"></i>Abono a Factura #${id_venta}`;
+      modalAbonoBS.show();
+    }
+
+    async function guardarAbono(e) {
+      e.preventDefault();
+      const id_venta = parseInt(document.getElementById('abonoIdVenta').value);
+      const monto_abono = parseFloat(document.getElementById('abonoMonto').value);
+      const observacion = document.getElementById('abonoObservacion').value.trim();
+
+      try {
+        const res = await fetch('/api/cartera/abonos', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ id_venta, monto_abono, observacion })
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert(`✅ Abono registrado (Recibo #${result.id_recibo}). Estado factura: ${result.nuevo_estado_factura}`);
+          modalAbonoBS.hide();
+          cargarCartera();
+          cargarVentas();
+        } else {
+          showAlert(`❌ ${result.error || result.error_db || 'Error al registrar abono'}`, 'danger');
+        }
+      } catch (err) {
+        showAlert('Error de conexión al registrar abono', 'danger');
+      }
+    }
+
+    async function verRecibosVenta(id_venta) {
+      try {
+        const res = await fetch(`/api/cartera/recibos/${id_venta}`);
+        const recibos = await res.json();
+        const tbody = document.getElementById('tablaListaRecibos');
+        tbody.innerHTML = '';
+        document.getElementById('modalRecibosTitulo').innerHTML = `<i class="bi bi-receipt-cutoff me-2"></i>Recibos de Caja - Factura #${id_venta}`;
+
+        if (!recibos || recibos.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No hay recibos de caja registrados para esta factura</td></tr>';
+        } else {
+          recibos.forEach(r => {
+            tbody.innerHTML += `
+              <tr>
+                <td><span class="badge bg-secondary">#${r.id_recibo}</span></td>
+                <td class="small">${r.fecha_abono}</td>
+                <td class="fw-bold text-success">$${Number(r.monto_abono).toLocaleString('es-CO')}</td>
+                <td>${r.observacion || '<span class="text-muted small">Sin observación</span>'}</td>
+                <td class="small text-muted">${r.nombre_usuario || 'Sistema'}</td>
+              </tr>
+            `;
+          });
+        }
+        modalRecibosBS.show();
+      } catch (err) {
+        showAlert('Error al consultar recibos', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>

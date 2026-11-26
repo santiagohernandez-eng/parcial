@@ -1,0 +1,21 @@
+meta {
+  name: Actualizar Producto
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/productos/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Monitor 27 pulgadas",
+    "descripcion": "Monitor Full HD actualizado",
+    "precio": 950000,
+    "stock": 8,
+    "stock_minimo": 2
+  }
+}

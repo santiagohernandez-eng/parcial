@@ -1,0 +1,24 @@
+# Entorno virtual
+venv/
+.venv/
+env/
+
+# Variables de entorno
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDEs
+.vscode/
+.idea/
+
+# Uploads (mantener directorio pero no archivos)
+backend/static/uploads/productos/*
+!backend/static/uploads/productos/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db

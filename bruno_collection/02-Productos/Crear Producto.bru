@@ -1,0 +1,21 @@
+meta {
+  name: Crear Producto
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/productos/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Monitor 24 pulgadas",
+    "descripcion": "Monitor Full HD",
+    "precio": 850000,
+    "stock": 10,
+    "stock_minimo": 2
+  }
+}
